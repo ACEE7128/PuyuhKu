@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PuyuhKu — Dashboard Penjualan &amp; Stok Peternakan Puyuh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="login-overlay" class="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="12" fill="#1C1D22" />
+            <path d="M18 7C13.5 7 10 12.2 10 18.2C10 23.6 13.5 28 18 28C22.5 28 26 23.6 26 18.2C26 12.2 22.5 7 18 7Z" stroke="#6C95FF" stroke-width="2.2" />
+            <circle cx="18" cy="19.5" r="3.5" fill="#68E09E" />
+          </svg>
+        </div>
+        <div>
+          <span class="login-brand-name">PuyuhKu</span>
+          <span class="login-brand-sub">Manajemen Kandang &amp; Keuangan</span>
+        </div>
+      </div>
+
+      <h1 id="login-title" class="login-title">Masuk ke Dashboard</h1>
+      <p class="login-subtitle">Pantau penjualan telur, biaya pakan, dan stok harian dalam satu tampilan.</p>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="login-username">Username</label>
+          <input id="login-username" type="text" placeholder="contoh: rhesa.farm" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <p id="login-error" class="form-error hidden" role="alert">Isi username dan password, atau gunakan Mode Demo.</p>
+        <div class="login-actions">
+          <button type="submit" class="btn btn-primary btn-full">Masuk</button>
+          <button type="button" id="btn-demo-mode" class="btn btn-secondary btn-full">Mode Demo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell">
+    <aside class="sidebar" aria-label="Navigasi Utama">
+      <a href="#dashboard" class="sidebar-logo" title="PuyuhKu" aria-label="PuyuhKu Beranda">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+          <rect width="36" height="36" rx="12" fill="#18191D" />
+          <path d="M18 7.5C13.6 7.5 10.2 12.4 10.2 18.2C10.2 23.4 13.6 27.6 18 27.6C22.4 27.6 25.8 23.4 25.8 18.2C25.8 12.4 22.4 7.5 18 7.5Z" stroke="#6C95FF" stroke-width="2.2" />
+          <circle cx="18" cy="19.5" r="3.4" fill="#68E09E" />
+        </svg>
+      </a>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-btn active" data-view="dashboard" aria-label="Dashboard" title="Dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="2" />
+            <rect x="14" y="3" width="7" height="5" rx="2" />
+            <rect x="14" y="12" width="7" height="9" rx="2" />
+            <rect x="3" y="16" width="7" height="5" rx="2" />
+          </svg>
+          <span class="nav-label">Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="transaksi" aria-label="Daftar Transaksi" title="Daftar Transaksi">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6h13" />
+            <path d="M8 12h13" />
+            <path d="M8 18h13" />
+            <path d="M3 6h.01" />
+            <path d="M3 12h.01" />
+            <path d="M3 18h.01" />
+          </svg>
+          <span class="nav-label">Transaksi</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="stok" aria-label="Manajemen Stok" title="Manajemen Stok">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+          <span class="nav-label">Stok</span>
+        </button>
+      </nav>
+
+      <button type="button" id="btn-logout" class="nav-btn nav-logout" aria-label="Keluar" title="Keluar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+        <span class="nav-label">Keluar</span>
+      </button>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input id="global-search" type="search" class="pill-search" placeholder="Cari transaksi, kategori, atau catatan..." aria-label="Pencarian global" />
+        </div>
+
+        <div class="topbar-right">
+          <div class="date-pill" id="topbar-date">Sabtu, 19 Des 2026</div>
+
+          <div class="topbar-actions">
+            <button type="button" id="btn-settings" class="icon-circle-btn hidden" aria-label="Tambah Akun Baru" title="Tambah Akun Baru">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+              </svg>
+            </button>
+
+            <div class="popover-anchor">
+              <button type="button" id="btn-notifications" class="icon-circle-btn" aria-label="Notifikasi" title="Notifikasi">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span class="notif-dot" aria-hidden="true"></span>
+              </button>
+              <div id="notif-popover" class="popover hidden" role="region" aria-label="Notifikasi">
+                <div class="popover-header">Notifikasi Kandang</div>
+                <ul class="notif-list">
+                  <li>
+                    <span class="notif-badge bg-mint"></span>
+                    <div>
+                      <p class="notif-text">Panen pagi Blok A &amp; B tercatat +2.450 butir.</p>
+                      <span class="notif-time">2 jam lalu</span>
+                    </div>
+                  </li>
+                  <li>
+                    <span class="notif-badge bg-orange"></span>
+                    <div>
+                      <p class="notif-text">Stok pakan layer tersisa untuk 5 hari pemakaian.</p>
+                      <span class="notif-time">Kemarin</span>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <button type="button" class="avatar-btn" title="Rhesa — Pemilik Farm" aria-label="Profil Rhesa">
+              <span>R</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main id="view-dashboard" class="view active">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Halo, Rhesa</h1>
+            <p class="page-subtitle">Ringkasan penjualan telur puyuh, pengeluaran pakan, dan stok kandang terkini.</p>
+          </div>
+          <div class="header-controls">
+            <div class="select-wrap">
+              <select id="period-filter" class="period-select" aria-label="Filter periode">
+                <option value="month" selected>Bulan ini</option>
+                <option value="week">Minggu ini</option>
+                <option value="today">Hari ini</option>
+              </select>
+            </div>
+            <button type="button" id="btn-calendar" class="icon-circle-btn surface-card" aria-label="Pilih tanggal" title="Kalender">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <section class="bento-top-row" aria-label="Ringkasan Keuangan">
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-hero clickable-card" data-nav="transaksi">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Pemasukan</span>
+                <span class="arrow-circle arrow-royal" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value" id="kpi-income">Rp 18.450.000</div>
+              <div class="kpi-footer">
+                <span class="trend-pill pill-mint" id="kpi-income-trend">+14,8%</span>
+                <span class="kpi-hint">vs periode lalu</span>
+              </div>
+            </article>
+
+            <article class="kpi-card clickable-card" data-nav="transaksi">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Pengeluaran</span>
+                <span class="arrow-circle arrow-dark" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value" id="kpi-expense">Rp 7.820.000</div>
+              <div class="kpi-footer">
+                <span class="trend-pill pill-red" id="kpi-expense-trend">+4,2%</span>
+                <span class="kpi-hint">biaya operasional</span>
+              </div>
+            </article>
+
+            <article class="kpi-card clickable-card" data-nav="transaksi">
+              <div class="kpi-top">
+                <span class="kpi-label">Laba Bersih</span>
+                <span class="arrow-circle arrow-dark" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value" id="kpi-profit">Rp 10.630.000</div>
+              <div class="kpi-footer">
+                <span class="trend-pill pill-mint" id="kpi-profit-trend">+21,5%</span>
+                <span class="kpi-hint">margin bersih 57,6%</span>
+              </div>
+            </article>
+
+            <article class="kpi-card clickable-card" data-nav="transaksi">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Transaksi</span>
+                <span class="arrow-circle arrow-dark" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="7" y1="17" x2="17" y2="7" />
+                    <polyline points="7 7 17 7 17 17" />
+                  </svg>
+                </span>
+              </div>
+              <div class="kpi-value" id="kpi-count">48</div>
+              <div class="kpi-footer">
+                <span class="trend-pill pill-mint" id="kpi-count-trend">+6 order</span>
+                <span class="kpi-hint">penjualan &amp; belanja</span>
+              </div>
+            </article>
+          </div>
+
+          <article class="chart-card bar-chart-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Pemasukan Harian</h2>
+                <p class="card-subtitle">7 hari terakhir (dalam Rupiah)</p>
+              </div>
+              <button type="button" class="arrow-circle arrow-white" data-nav="transaksi" aria-label="Lihat detail pemasukan">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              </button>
+            </div>
+            <div class="svg-chart-wrap" id="bar-chart-wrap">
+              <svg id="bar-chart-svg" class="bar-chart-svg" viewBox="0 0 560 220" role="img" aria-label="Grafik Pemasukan Harian"></svg>
+              <div id="bar-tooltip" class="chart-tooltip hidden" role="status"></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="bento-bottom-row" aria-label="Stok dan Pengeluaran">
+          <div class="stock-pair-wrap">
+            <article class="stock-card clickable-card" data-nav="stok">
+              <div class="stock-card-top">
+                <span class="status-badge badge-mint" id="egg-stock-badge">Stok Aman</span>
+              </div>
+              <div class="stock-card-body">
+                <span class="stock-label">Stok Telur</span>
+                <div class="stock-number">
+                  <span id="dash-egg-stock">12.450</span>
+                  <span class="stock-unit">Butir</span>
+                </div>
+                <span class="stock-sub" id="dash-egg-tray">≈ 138 Tray siap jual</span>
+              </div>
+            </article>
+
+            <button type="button" id="btn-quick-add" class="floating-quick-add" aria-label="Tambah Data Cepat" title="Tambah Data Cepat">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+
+            <article class="stock-card clickable-card" data-nav="stok">
+              <div class="stock-card-top">
+                <span class="status-badge badge-yellow" id="feed-stock-badge">Perlu Pantau</span>
+              </div>
+              <div class="stock-card-body">
+                <span class="stock-label">Stok Pakan</span>
+                <div class="stock-number">
+                  <span id="dash-feed-stock">340</span>
+                  <span class="stock-unit">Kg</span>
+                </div>
+                <span class="stock-sub" id="dash-feed-days">Estimasi cukup 5 hari</span>
+              </div>
+            </article>
+          </div>
+
+          <article class="chart-card donut-chart-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Pengeluaran per Kategori</h2>
+                <p class="card-subtitle">Distribusi biaya operasional</p>
+              </div>
+              <button type="button" class="arrow-circle arrow-white" data-nav="transaksi" aria-label="Lihat detail pengeluaran">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              </button>
+            </div>
+            <div class="donut-layout">
+              <div class="donut-svg-wrap" id="donut-chart-wrap">
+                <svg id="donut-chart-svg" viewBox="0 0 200 200" role="img" aria-label="Grafik Pengeluaran per Kategori"></svg>
+                <div class="donut-center">
+                  <span class="donut-center-label" id="donut-center-label">Total Biaya</span>
+                  <span class="donut-center-val" id="donut-center-val">Rp 7,82 Jt</span>
+                </div>
+                <div id="donut-tooltip" class="chart-tooltip hidden" role="status"></div>
+              </div>
+              <ul class="donut-legend" id="donut-legend"></ul>
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <main id="view-transaksi" class="view">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Daftar Transaksi &amp; Stok</h1>
+            <p class="page-subtitle">Catatan penjualan telur puyuh, pembelian pakan, dan pergerakan stok.</p>
+          </div>
+        </div>
+
+        <section class="summary-strip-grid" aria-label="Ringkasan Cepat">
+          <article class="strip-card">
+            <div class="strip-header bg-periwinkle">Penjualan Hari Ini</div>
+            <div class="strip-body">
+              <div class="strip-value" id="sum-today-sales">Rp 1.620.000</div>
+              <span class="trend-pill pill-mint">+12,4%</span>
+            </div>
+          </article>
+
+          <article class="strip-card">
+            <div class="strip-header bg-orange">Pengeluaran Pakan</div>
+            <div class="strip-body">
+              <div class="strip-value" id="sum-feed-expense">Rp 5.250.000</div>
+              <span class="trend-pill pill-red">67% total biaya</span>
+            </div>
+          </article>
+
+          <article class="strip-card">
+            <div class="strip-header bg-yellow">Total Stok Telur</div>
+            <div class="strip-body">
+              <div class="strip-value" id="sum-egg-stock">12.450 Butir</div>
+              <span class="trend-pill pill-mint">Stok Aman</span>
+            </div>
+          </article>
+
+          <article class="strip-card">
+            <div class="strip-header bg-mint">Total Stok Pakan</div>
+            <div class="strip-body">
+              <div class="strip-value" id="sum-feed-stock">340 Kg</div>
+              <span class="trend-pill pill-yellow">5 hari lagi</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="table-panel">
+          <div class="toolbar-row">
+            <div class="toolbar-left">
+              <div class="toolbar-search-wrap">
+                <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input id="tx-search" type="search" class="toolbar-search" placeholder="Cari ID, keterangan, kategori..." aria-label="Cari transaksi" />
+              </div>
+              <span class="entry-counter" id="tx-counter">16 entri</span>
+            </div>
+
+            <div class="toolbar-right">
+              <button type="button" id="btn-export-csv" class="btn btn-dark-pill">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Export CSV</span>
+              </button>
+
+              <div class="select-wrap">
+                <select id="tx-sort" class="btn btn-dark-pill sort-select" aria-label="Urutkan transaksi">
+                  <option value="date-desc">Urutkan: Terbaru</option>
+                  <option value="date-asc">Urutkan: Terlama</option>
+                  <option value="amount-desc">Nominal: Tertinggi</option>
+                  <option value="amount-asc">Nominal: Terendah</option>
+                </select>
+              </div>
+
+              <button type="button" id="btn-open-modal" class="btn btn-primary">+ Tambah Data</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-chips-wrap" id="filter-chips-wrap">
+            </div>
+            <div class="pagination-wrap">
+              <button type="button" id="btn-prev-page" class="page-btn" aria-label="Halaman sebelumnya">‹</button>
+              <span id="page-indicator" class="page-indicator">1 / 2</span>
+              <button type="button" id="btn-next-page" class="page-btn" aria-label="Halaman berikutnya">›</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Tanggal</th>
+                  <th>Kategori</th>
+                  <th>Keterangan</th>
+                  <th>Jumlah</th>
+                  <th>Nominal</th>
+                  <th>Pembayaran</th>
+                  <th>Tipe</th>
+                </tr>
+              </thead>
+              <tbody id="tx-table-body">
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <main id="view-stok" class="view">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Manajemen Stok Kandang</h1>
+            <p class="page-subtitle">Pantau kapasitas stok telur puyuh, cadangan pakan layer, dan riwayat penyesuaian.</p>
+          </div>
+          <div class="header-controls">
+            <button type="button" id="btn-open-stock-modal" class="btn btn-primary">+ Update Stok</button>
+          </div>
+        </div>
+
+        <section class="stok-overview-grid">
+          <article class="stok-detail-card">
+            <div class="card-header-row">
+              <div>
+                <span class="status-badge badge-mint">Siap Distribusi</span>
+                <h2 class="stok-detail-title">Stok Telur Puyuh</h2>
+              </div>
+              <span class="stok-big-num" id="stok-view-egg">12.450 <small>Butir</small></span>
+            </div>
+            <div class="stok-metrics-row">
+              <div class="stok-metric">
+                <span class="metric-label">Setara Tray (90 butir)</span>
+                <span class="metric-val" id="stok-view-egg-tray">138,3 Tray</span>
+              </div>
+              <div class="stok-metric">
+                <span class="metric-label">Setara Kg (±90 butir)</span>
+                <span class="metric-val" id="stok-view-egg-kg">138,3 Kg</span>
+              </div>
+              <div class="stok-metric">
+                <span class="metric-label">Estimasi Nilai Jual</span>
+                <span class="metric-val" id="stok-view-egg-val">Rp 4.703.000</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="stok-detail-card">
+            <div class="card-header-row">
+              <div>
+                <span class="status-badge badge-yellow">Perlu Pantau</span>
+                <h2 class="stok-detail-title">Stok Pakan Layer</h2>
+              </div>
+              <span class="stok-big-num" id="stok-view-feed">340 <small>Kg</small></span>
+            </div>
+            <div class="stok-metrics-row">
+              <div class="stok-metric">
+                <span class="metric-label">Konsumsi Harian</span>
+                <span class="metric-val">68 Kg / hari</span>
+              </div>
+              <div class="stok-metric">
+                <span class="metric-label">Ketahanan Stok</span>
+                <span class="metric-val" id="stok-view-feed-days">5 Hari</span>
+              </div>
+              <div class="stok-metric">
+                <span class="metric-label">Batas Minimum</span>
+                <span class="metric-val">150 Kg</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="table-panel">
+          <div class="toolbar-row">
+            <h2 class="card-title">Riwayat Pergerakan Stok</h2>
+            <span class="entry-counter" id="stok-log-counter">6 catatan</span>
+          </div>
+          <div class="table-scroll">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Item</th>
+                  <th>Aktivitas</th>
+                  <th>Perubahan</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="stok-log-body">
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="input-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Tambah Data Baru</h2>
+        <button type="button" id="btn-close-modal" class="icon-circle-btn" aria-label="Tutup modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" data-tab="penjualan" role="tab" aria-selected="true">Penjualan Telur</button>
+        <button type="button" class="modal-tab" data-tab="pengeluaran" role="tab" aria-selected="false">Pengeluaran</button>
+        <button type="button" class="modal-tab" data-tab="stok" role="tab" aria-selected="false">Update Stok</button>
+      </div>
+
+      <form id="form-penjualan" class="modal-form active">
+        <div class="form-group">
+          <label>Satuan Penjualan</label>
+          <div class="segmented-toggle" role="group" aria-label="Pilih satuan penjualan">
+            <button type="button" class="seg-btn active" data-unit="Kg">Kg</button>
+            <button type="button" class="seg-btn" data-unit="Tray">Tray</button>
+            <button type="button" class="seg-btn" data-unit="Butir">Butir</button>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="sale-qty">Jumlah (<span id="sale-unit-label">Kg</span>)</label>
+            <input id="sale-qty" type="number" min="1" step="1" value="5" required />
+          </div>
+          <div class="form-group">
+            <label for="sale-unit-price">Harga per <span id="sale-price-unit">Kg</span> (Rp)</label>
+            <input id="sale-unit-price" type="number" min="100" step="100" value="34000" required />
+          </div>
+        </div>
+
+        <div class="form-group" id="kg-ratio-group">
+          <label for="sale-kg-ratio">Konversi 1 Kg ke Butir (80 – 100 butir)</label>
+          <input id="sale-kg-ratio" type="number" min="80" max="100" value="90" />
+        </div>
+
+        <div class="live-preview-box">
+          <div class="preview-item">
+            <span class="preview-label">Total Harga Otomatis</span>
+            <span class="preview-val text-mint" id="sale-total-preview">Rp 170.000</span>
+          </div>
+          <div class="preview-item">
+            <span class="preview-label">Pengurangan Stok Telur</span>
+            <span class="preview-val text-periwinkle" id="sale-deduct-preview">-450 Butir</span>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="sale-payment">Metode Pembayaran</label>
+            <select id="sale-payment">
+              <option value="Tunai">Tunai</option>
+              <option value="Transfer">Transfer</option>
+              <option value="QRIS">QRIS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="sale-note">Keterangan</label>
+            <input id="sale-note" type="text" placeholder="Contoh: Agen Pasar Pagi" value="Penjualan Telur Puyuh" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-cancel">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Penjualan</button>
+        </div>
+      </form>
+
+      <form id="form-pengeluaran" class="modal-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="exp-category">Kategori Pengeluaran</label>
+            <select id="exp-category">
+              <option value="Pakan">Pakan</option>
+              <option value="Vitamin dan Obat">Vitamin dan Obat</option>
+              <option value="Kemasan">Kemasan</option>
+              <option value="Listrik dan Air">Listrik dan Air</option>
+              <option value="Lain-lain">Lain-lain</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="exp-amount">Nominal (Rp)</label>
+            <input id="exp-amount" type="number" min="1000" step="1000" placeholder="350000" value="425000" required />
+          </div>
+        </div>
+
+        <div class="form-group" id="exp-kg-group">
+          <label for="exp-kg">Berat Pakan Dibeli (Kg)</label>
+          <input id="exp-kg" type="number" min="1" step="1" placeholder="50" value="50" />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="exp-payment">Metode Pembayaran</label>
+            <select id="exp-payment">
+              <option value="Transfer">Transfer</option>
+              <option value="Tunai">Tunai</option>
+              <option value="QRIS">QRIS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="exp-note">Keterangan</label>
+            <input id="exp-note" type="text" placeholder="Contoh: Pakan Layer 50 Kg" value="Pembelian Pakan Layer" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-cancel">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Pengeluaran</button>
+        </div>
+      </form>
+
+      <form id="form-stok" class="modal-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="stk-item">Jenis Stok</label>
+            <select id="stk-item">
+              <option value="egg">Stok Telur (Butir)</option>
+              <option value="feed">Stok Pakan (Kg)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="stk-action">Tipe Perubahan</label>
+            <select id="stk-action">
+              <option value="add">Tambah Stok (+)</option>
+              <option value="sub">Kurangi / Koreksi (-)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="stk-qty">Jumlah (<span id="stk-unit-label">Butir</span>)</label>
+            <input id="stk-qty" type="number" min="1" step="1" value="900" required />
+          </div>
+          <div class="form-group">
+            <label for="stk-note">Keterangan</label>
+            <input id="stk-note" type="text" placeholder="Contoh: Panen sore Kandang B" value="Panen Harian Kandang" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary modal-cancel">Batal</button>
+          <button type="submit" class="btn btn-primary">Perbarui Stok</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="account-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="account-modal-title" class="modal-title">Tambah Akun Baru</h2>
+        <button type="button" id="btn-close-account-modal" class="icon-circle-btn" aria-label="Tutup modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="form-add-account" class="modal-form active" novalidate>
+        <div class="form-group">
+          <label for="acc-username">Username</label>
+          <input id="acc-username" type="text" placeholder="contoh: staf.kandang1" autocomplete="off" required />
+        </div>
+
+        <div class="form-group">
+          <label for="acc-password">Password</label>
+          <input id="acc-password" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" required />
+        </div>
+
+        <div class="form-group">
+          <label for="acc-nama">Nama Lengkap</label>
+          <input id="acc-nama" type="text" placeholder="Contoh: Budi Santoso" required />
+        </div>
+
+        <div class="form-group">
+          <label for="acc-role">Role</label>
+          <select id="acc-role">
+            <option value="Staf" selected>Staf</option>
+            <option value="Admin">Admin</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-account-modal" class="btn btn-secondary">Batal</button>
+          <button type="submit" id="btn-submit-account" class="btn btn-primary">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="Javascript/app.js"></script>
+</body>
+</html>
