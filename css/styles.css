@@ -1328,6 +1328,24 @@ button {
   color: var(--accent-red);
 }
 
+.remember-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent-periwinkle);
+  cursor: pointer;
+}
+
 .login-actions {
   display: flex;
   flex-direction: column;

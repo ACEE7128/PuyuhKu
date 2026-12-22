@@ -38,6 +38,10 @@
           <label for="login-password">Password</label>
           <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" />
         </div>
+        <label class="remember-row" for="login-remember">
+          <input id="login-remember" type="checkbox" checked />
+          <span>Ingat saya di perangkat ini</span>
+        </label>
         <p id="login-error" class="form-error hidden" role="alert">Isi username dan password, atau gunakan Mode Demo.</p>
         <div class="login-actions">
           <button type="submit" class="btn btn-primary btn-full">Masuk</button>
@@ -565,11 +569,11 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="sale-qty">Jumlah (<span id="sale-unit-label">Kg</span>)</label>
-            <input id="sale-qty" type="number" min="1" step="1" value="5" required />
+            <input id="sale-qty" type="text" inputmode="decimal" value="5" required />
           </div>
           <div class="form-group">
             <label for="sale-unit-price">Harga per <span id="sale-price-unit">Kg</span> (Rp)</label>
-            <input id="sale-unit-price" type="number" min="100" step="100" value="34000" required />
+            <input id="sale-unit-price" type="text" inputmode="decimal" value="26.500" required />
           </div>
         </div>
 
@@ -581,7 +585,7 @@
         <div class="live-preview-box">
           <div class="preview-item">
             <span class="preview-label">Total Harga Otomatis</span>
-            <span class="preview-val text-mint" id="sale-total-preview">Rp 170.000</span>
+            <span class="preview-val text-mint" id="sale-total-preview">Rp 132.500</span>
           </div>
           <div class="preview-item">
             <span class="preview-label">Pengurangan Stok Telur</span>
@@ -624,13 +628,13 @@
           </div>
           <div class="form-group">
             <label for="exp-amount">Nominal (Rp)</label>
-            <input id="exp-amount" type="number" min="1000" step="1000" placeholder="350000" value="425000" required />
+            <input id="exp-amount" type="text" inputmode="numeric" placeholder="350.000" value="425.000" required />
           </div>
         </div>
 
         <div class="form-group" id="exp-kg-group">
           <label for="exp-kg">Berat Pakan Dibeli (Kg)</label>
-          <input id="exp-kg" type="number" min="1" step="1" placeholder="50" value="50" />
+          <input id="exp-kg" type="text" inputmode="decimal" placeholder="50" value="50" />
         </div>
 
         <div class="form-row-2">
@@ -675,7 +679,7 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="stk-qty">Jumlah (<span id="stk-unit-label">Butir</span>)</label>
-            <input id="stk-qty" type="number" min="1" step="1" value="900" required />
+            <input id="stk-qty" type="text" inputmode="decimal" value="900" required />
           </div>
           <div class="form-group">
             <label for="stk-note">Keterangan</label>

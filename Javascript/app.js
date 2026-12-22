@@ -4,6 +4,7 @@
   const API_URL =
     'https://script.google.com/macros/s/AKfycbybPx5_QhP-Eraf5LlZqSUrx7uDODu8vpTSTGeOzPs4VSn9YcqLGJ_zXRVa9qd-G3c/exec';
   const SESSION_KEY = 'puyuhku_session';
+  const UNIT_DEFAULT_PRICES = { Kg: 26500, Tray: 32400, Butir: 370.7 };
 
   function createDemoDataset() {
     return {
@@ -316,6 +317,51 @@
   };
 
   const formatNumber = (num) => (Number(num) || 0).toLocaleString('id-ID');
+
+  function formatThousandInputValue(raw, allowDec = true) {
+    const str = typeof raw === 'number' ? String(raw).replace('.', ',') : String(raw ?? '');
+    const cleaned = allowDec ? str.replace(/[^0-9,]/g, '') : str.replace(/[^0-9]/g, '');
+    if (!cleaned) return '';
+    const [first, ...rest] = cleaned.split(',');
+    const intRaw = first.replace(/^0+(?=\d)/, '');
+    const intFormatted = intRaw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return allowDec && rest.length > 0 ? `${intFormatted || '0'},${rest.join('')}` : intFormatted;
+  }
+
+  function parseInputNumber(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+    const str = String(val ?? '').trim();
+    if (!str) return 0;
+    if (/^-?\d+\.\d{1,2}$/.test(str) && !str.includes(',')) return Number(str);
+    const normalized = str.replace(/\./g, '').replace(',', '.').replace(/[^0-9.-]/g, '');
+    const num = Number(normalized);
+    return Number.isFinite(num) ? num : 0;
+  }
+
+  function attachThousandFormatter(input, { allowDecimal = true } = {}) {
+    if (!input) return;
+    const canDec = () => (typeof allowDecimal === 'function' ? allowDecimal() : Boolean(allowDecimal));
+    input.value = formatThousandInputValue(input.value, canDec());
+    input.addEventListener('input', () => {
+      const dec = canDec();
+      const prev = input.value;
+      const sel = input.selectionStart ?? prev.length;
+      const tokensBefore = formatThousandInputValue(prev.slice(0, sel), dec).replace(/\./g, '').length;
+      const formatted = formatThousandInputValue(prev, dec);
+      if (formatted === prev) return;
+      input.value = formatted;
+      let nextPos = 0;
+      let seen = 0;
+      const tokenChar = dec ? /[0-9,]/ : /[0-9]/;
+      while (nextPos < formatted.length && seen < tokensBefore) {
+        if (tokenChar.test(formatted[nextPos])) seen++;
+        nextPos++;
+      }
+      if (typeof input.setSelectionRange === 'function') {
+        input.setSelectionRange(nextPos, nextPos);
+      }
+    });
+  }
 
   const showToast = (msg) => {
     const toast = document.getElementById('toast');
@@ -630,27 +676,37 @@
     refreshAll();
   }
 
-  function saveSession(username, password, user) {
+  function saveSession(username, password, user, remember = true) {
     const sessionObj = { username, password, user: user || { username } };
     state.session = sessionObj;
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+    const serialized = JSON.stringify(sessionObj);
+    if (remember) {
+      localStorage.setItem(SESSION_KEY, serialized);
+      sessionStorage.removeItem(SESSION_KEY);
+    } else {
+      sessionStorage.setItem(SESSION_KEY, serialized);
+      localStorage.removeItem(SESSION_KEY);
+    }
   }
 
   function clearSession() {
     state.session = null;
+    localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
   }
 
   function readStoredSession() {
-    try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.username && parsed.password) {
-        return parsed;
+    for (const storage of [localStorage, sessionStorage]) {
+      try {
+        const raw = storage.getItem(SESSION_KEY);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.username && parsed.password) {
+          return parsed;
+        }
+      } catch (_e) {
+        storage.removeItem(SESSION_KEY);
       }
-    } catch (_e) {
-      sessionStorage.removeItem(SESSION_KEY);
     }
     return null;
   }
@@ -716,7 +772,8 @@
         role: rawUser.role || res.role || (res.data && res.data.role) || 'Staf'
       };
 
-      saveSession(username, password, userObj);
+      const rememberEl = document.getElementById('login-remember');
+      saveSession(username, password, userObj, rememberEl ? rememberEl.checked : true);
       state.isDemo = false;
       updateUserHeaderDisplay();
       loginOverlay.classList.add('hidden');
@@ -1430,7 +1487,7 @@
     document.getElementById('stok-view-egg').innerHTML = `${formatNumber(state.eggStock)} <small>Butir</small>`;
     document.getElementById('stok-view-egg-tray').textContent = `${(state.eggStock / 90).toFixed(1).replace('.', ',')} Tray`;
     document.getElementById('stok-view-egg-kg').textContent = `${(state.eggStock / 90).toFixed(1).replace('.', ',')} Kg`;
-    document.getElementById('stok-view-egg-val').textContent = formatRupiah(Math.round(state.eggStock * 378));
+    document.getElementById('stok-view-egg-val').textContent = formatRupiah(Math.round(state.eggStock * UNIT_DEFAULT_PRICES.Butir));
 
     document.getElementById('stok-view-feed').innerHTML = `${formatNumber(state.feedStock)} <small>Kg</small>`;
     const days = state.feedStock > 0 ? Math.max(1, Math.round(state.feedStock / 68)) : 0;
@@ -1479,8 +1536,8 @@
   function openModal(defaultTab = 'penjualan') {
     if (isSubmittingModal) return;
     modalForms.forEach((f) => showFormError(f, ''));
+    resetPenjualanFormDefaults();
     switchModalTab(defaultTab);
-    updateSalePreview();
     modal.classList.remove('hidden');
   }
 
@@ -1523,33 +1580,37 @@
   const kgRatioGroup = document.getElementById('kg-ratio-group');
   const kgRatioInput = document.getElementById('sale-kg-ratio');
 
-  saleQtyInput.step = 'any';
-  salePriceInput.step = 'any';
+  attachThousandFormatter(saleQtyInput, { allowDecimal: () => state.saleUnit !== 'Butir' });
+  attachThousandFormatter(salePriceInput, { allowDecimal: true });
 
-  const UNIT_DEFAULT_PRICES = { Kg: 34000, Tray: 34000, Butir: 380 };
+  function applySaleUnitDefaults(unit) {
+    state.saleUnit = unit;
+    unitButtons.forEach((b) => b.classList.toggle('active', b.dataset.unit === unit));
+    document.getElementById('sale-unit-label').textContent = unit;
+    document.getElementById('sale-price-unit').textContent = unit;
+    salePriceInput.value = formatThousandInputValue(UNIT_DEFAULT_PRICES[unit], true);
+    saleQtyInput.value = formatThousandInputValue(unit === 'Butir' ? 180 : 5, unit !== 'Butir');
+    kgRatioGroup.classList.toggle('hidden', unit !== 'Kg');
+  }
+
+  function resetPenjualanFormDefaults() {
+    kgRatioInput.value = '90';
+    applySaleUnitDefaults('Kg');
+    updateSalePreview();
+  }
 
   unitButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       if (isSubmittingModal) return;
-      unitButtons.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.saleUnit = btn.dataset.unit;
-
-      document.getElementById('sale-unit-label').textContent = state.saleUnit;
-      document.getElementById('sale-price-unit').textContent = state.saleUnit;
-      salePriceInput.value = UNIT_DEFAULT_PRICES[state.saleUnit];
-      saleQtyInput.value = state.saleUnit === 'Butir' ? 180 : 5;
-      saleQtyInput.step = state.saleUnit === 'Butir' ? '1' : 'any';
-
-      kgRatioGroup.classList.toggle('hidden', state.saleUnit !== 'Kg');
+      applySaleUnitDefaults(btn.dataset.unit);
       showFormError(formPenjualan, '');
       updateSalePreview();
     });
   });
 
   function updateSalePreview() {
-    const rawQty = Number(saleQtyInput.value);
-    const rawPrice = Number(salePriceInput.value);
+    const rawQty = parseInputNumber(saleQtyInput.value);
+    const rawPrice = parseInputNumber(salePriceInput.value);
     const rawRatio = kgRatioInput.value === '' ? 90 : Number(kgRatioInput.value);
 
     const calc = calculateEggSale({
@@ -1586,8 +1647,8 @@
     e.preventDefault();
     if (isSubmittingModal) return;
 
-    const rawQty = Number(saleQtyInput.value);
-    const rawPrice = Number(salePriceInput.value);
+    const rawQty = parseInputNumber(saleQtyInput.value);
+    const rawPrice = parseInputNumber(salePriceInput.value);
     const rawRatio = Number(kgRatioInput.value);
     const note = document.getElementById('sale-note').value.trim();
     const payment = document.getElementById('sale-payment').value;
@@ -1684,8 +1745,8 @@
   const expKgInput = document.getElementById('exp-kg');
   const expAmountInput = document.getElementById('exp-amount');
 
-  expKgInput.step = 'any';
-  expAmountInput.step = 'any';
+  attachThousandFormatter(expAmountInput, { allowDecimal: false });
+  attachThousandFormatter(expKgInput, { allowDecimal: true });
 
   function syncExpenseCategoryUI() {
     const isPakan = expCategory.value === 'Pakan';
@@ -1703,8 +1764,8 @@
 
     const cat = expCategory.value;
     const isPakan = cat === 'Pakan';
-    const nominal = Number(expAmountInput.value);
-    const kg = Number(expKgInput.value);
+    const nominal = parseInputNumber(expAmountInput.value);
+    const kg = parseInputNumber(expKgInput.value);
     const payment = document.getElementById('exp-payment').value;
     const note = document.getElementById('exp-note').value.trim();
 
@@ -1802,6 +1863,10 @@
   const stkNoteInput = document.getElementById('stk-note');
   const stkUnitLabel = document.getElementById('stk-unit-label');
 
+  attachThousandFormatter(stkQtyInput, {
+    allowDecimal: () => stkItem.value === 'Pakan' || stkAction.value !== 'Butir'
+  });
+
   const stkItemLabel = formStok.querySelector('label[for="stk-item"]');
   const stkActionLabel = formStok.querySelector('label[for="stk-action"]');
   if (stkItemLabel) stkItemLabel.textContent = 'Aktivitas Stok';
@@ -1820,15 +1885,13 @@
         <option value="Tray">Tray (90 Butir)</option>
         <option value="Kg">Kg (90 Butir)</option>
       `;
-      stkQtyInput.value = '900';
-      stkQtyInput.step = '1';
+      stkQtyInput.value = formatThousandInputValue(900, false);
       if (!stkNoteInput.value || stkNoteInput.value === 'Pemakaian Pakan Harian') {
         stkNoteInput.value = 'Panen Harian Kandang';
       }
     } else {
       stkAction.innerHTML = `<option value="Kg">Kg</option>`;
-      stkQtyInput.value = '68';
-      stkQtyInput.step = 'any';
+      stkQtyInput.value = formatThousandInputValue(68, true);
       if (!stkNoteInput.value || stkNoteInput.value === 'Panen Harian Kandang') {
         stkNoteInput.value = 'Pemakaian Pakan Harian';
       }
@@ -1840,7 +1903,7 @@
   stkItem.addEventListener('change', syncStokFormUI);
   stkAction.addEventListener('change', () => {
     stkUnitLabel.textContent = stkAction.value;
-    stkQtyInput.step = stkAction.value === 'Butir' ? '1' : 'any';
+    stkQtyInput.value = formatThousandInputValue(stkQtyInput.value, stkAction.value !== 'Butir');
     showFormError(formStok, '');
   });
   syncStokFormUI();
@@ -1852,7 +1915,7 @@
     const barang = stkItem.value === 'Pakan' ? 'Pakan' : 'Telur';
     const tipe = barang === 'Telur' ? 'Masuk' : 'Keluar';
     const satuan = barang === 'Pakan' ? 'Kg' : stkAction.value;
-    const qty = Number(stkQtyInput.value);
+    const qty = parseInputNumber(stkQtyInput.value);
     const note = stkNoteInput.value.trim();
 
     if (!Number.isFinite(qty) || qty <= 0) {
@@ -1933,41 +1996,56 @@
   function runSelfCheck() {
     const tests = [
       {
-        name: 'Konversi Tray (2 Tray @ Rp 34.000 = 180 Butir, Rp 68.000)',
+        name: 'Konversi Tray Default (2 Tray @ Rp 32.400 = 180 Butir, Rp 64.800)',
         run: () => {
-          const r = calculateEggSale({ jumlah: 2, satuan: 'Tray', hargaSatuan: 34000 });
-          return r.valid && r.deductButir === 180 && r.total === 68000;
+          const r = calculateEggSale({ jumlah: 2, satuan: 'Tray', hargaSatuan: UNIT_DEFAULT_PRICES.Tray });
+          return r.valid && r.deductButir === 180 && r.total === 64800;
         }
       },
       {
-        name: 'Konversi Kg Default (5 Kg @ default 90 Butir/Kg, Rp 34.000 = 450 Butir, Rp 170.000)',
+        name: 'Konversi Kg Default (5 Kg @ default 90 Butir/Kg, Rp 26.500 = 450 Butir, Rp 132.500)',
         run: () => {
-          const r = calculateEggSale({ jumlah: 5, satuan: 'Kg', hargaSatuan: 34000 });
-          return r.valid && r.butirPerKg === 90 && r.deductButir === 450 && r.total === 170000;
+          const r = calculateEggSale({ jumlah: 5, satuan: 'Kg', hargaSatuan: UNIT_DEFAULT_PRICES.Kg });
+          return r.valid && r.butirPerKg === 90 && r.deductButir === 450 && r.total === 132500;
         }
       },
       {
-        name: 'Konversi Kg Custom Valid (4 Kg @ 85 Butir/Kg, Rp 35.000 = 340 Butir, Rp 140.000)',
+        name: 'Konversi Kg Custom Valid (4 Kg @ 85 Butir/Kg, Rp 27.000 = 340 Butir, Rp 108.000)',
         run: () => {
-          const r = calculateEggSale({ jumlah: 4, satuan: 'Kg', hargaSatuan: 35000, butirPerKg: 85 });
-          const invalidLow = calculateEggSale({ jumlah: 4, satuan: 'Kg', hargaSatuan: 35000, butirPerKg: 75 });
-          const invalidHigh = calculateEggSale({ jumlah: 4, satuan: 'Kg', hargaSatuan: 35000, butirPerKg: 105 });
-          return r.valid && r.deductButir === 340 && r.total === 140000 && !invalidLow.valid && !invalidHigh.valid;
+          const r = calculateEggSale({ jumlah: 4, satuan: 'Kg', hargaSatuan: 27000, butirPerKg: 85 });
+          const invalidLow = calculateEggSale({ jumlah: 4, satuan: 'Kg', hargaSatuan: 27000, butirPerKg: 75 });
+          const invalidHigh = calculateEggSale({ jumlah: 4, satuan: 'Kg', hargaSatuan: 27000, butirPerKg: 105 });
+          return r.valid && r.deductButir === 340 && r.total === 108000 && !invalidLow.valid && !invalidHigh.valid;
         }
       },
       {
-        name: 'Konversi Butir (150 Butir @ Rp 380 = 150 Butir, Rp 57.000)',
+        name: 'Konversi Butir Default (180 Butir @ Rp 370,7 = 180 Butir, Rp 66.726)',
         run: () => {
-          const r = calculateEggSale({ jumlah: 150, satuan: 'Butir', hargaSatuan: 380 });
-          return r.valid && r.deductButir === 150 && r.total === 57000;
+          const r = calculateEggSale({ jumlah: 180, satuan: 'Butir', hargaSatuan: UNIT_DEFAULT_PRICES.Butir });
+          return r.valid && r.deductButir === 180 && r.total === 66726;
         }
       },
       {
-        name: 'Perhitungan Total Harga & Validasi Angka > 0 (2.5 Kg @ Rp 34.000 = Rp 85.000)',
+        name: 'Perhitungan Desimal & Parser Titik Ribuan ("26.500", "32.400", "370,7", "1.250.000")',
         run: () => {
-          const r = calculateEggSale({ jumlah: 2.5, satuan: 'Kg', hargaSatuan: 34000, butirPerKg: 90 });
-          const zeroQty = calculateEggSale({ jumlah: 0, satuan: 'Kg', hargaSatuan: 34000 });
-          return r.valid && r.total === 85000 && r.deductButir === 225 && !zeroQty.valid;
+          const r = calculateEggSale({
+            jumlah: parseInputNumber('2,5'),
+            satuan: 'Kg',
+            hargaSatuan: parseInputNumber('26.500'),
+            butirPerKg: 90
+          });
+          const zeroQty = calculateEggSale({ jumlah: 0, satuan: 'Kg', hargaSatuan: 26500 });
+          return (
+            r.valid &&
+            r.total === 66250 &&
+            r.deductButir === 225 &&
+            !zeroQty.valid &&
+            parseInputNumber('32.400') === 32400 &&
+            parseInputNumber('370,7') === 370.7 &&
+            parseInputNumber('1.250.000') === 1250000 &&
+            formatThousandInputValue(26500) === '26.500' &&
+            formatThousandInputValue(370.7) === '370,7'
+          );
         }
       }
     ];
@@ -2027,7 +2105,13 @@
 
       try {
         await loadLiveData({ silent: true });
-      } catch (_err) {
+      } catch (err) {
+        if (/login|password|username|unauthorized|autentikasi|tidak terdaftar|akses ditolak/i.test(err && err.message)) {
+          clearSession();
+          resetToDemoData();
+          showLoginError('Sesi berakhir atau password berubah. Silakan masuk kembali.');
+          loginOverlay.classList.remove('hidden');
+        }
       }
     } else {
       resetToDemoData();
